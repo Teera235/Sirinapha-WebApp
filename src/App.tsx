@@ -11,12 +11,12 @@ import { localRepository } from './storage'
 import type { CatchEvent, Coordinate, FuelInput, LayerId, NotificationItem, OfflinePackage, PointSample, SavedSpot, SpeciesEntry, UserPreferences } from './types'
 
 const DEFAULT_COORDINATE: Coordinate = { latitude: 12.65, longitude: 100.85 }
-type Tab = 'map' | 'spots' | 'catch' | 'profile'
+type Tab = 'map' | 'spots' | 'catch' | 'fuel' | 'profile'
 const defaults: UserPreferences = { id: 'preferences', distanceUnit: 'NM', speedUnit: 'kn', theme: 'light', notifications: true }
 const layerIcon: Record<LayerId, typeof Wind> = { wind: Wind, wave: Waves, rain: CloudDownload, current: Navigation, tide: Anchor, moon: Moon, zones: MapPin }
 
 function Logo({ compact = false }: { compact?: boolean }) {
-  return <div className={`brand ${compact ? 'brand-compact' : ''}`}><img src="/logo-image.svg" alt="" width="72" height="72" /><div><strong>SIRINAPHA</strong><span>Marine Decision Map</span></div></div>
+  return <div className={`brand ${compact ? 'brand-compact' : ''}`}><img src="/logo-image.svg" alt="" width="72" height="72" /><div><strong>SIRINAPHA</strong><span>Baan-Pla Link</span></div></div>
 }
 
 function Login({ onDemo }: { onDemo: () => void }) {
@@ -46,7 +46,13 @@ function Login({ onDemo }: { onDemo: () => void }) {
 }
 
 function BottomNav({ active, onChange }: { active: Tab; onChange: (tab: Tab) => void }) {
-  const items: [Tab, string, typeof Map][] = [['map', 'แผนที่', Map], ['spots', 'จุดของฉัน', MapPin], ['catch', 'บันทึกจับปลา', Fish], ['profile', 'โปรไฟล์', UserRound]]
+  const items: [Tab, string, typeof Map][] = [
+    ['map', 'แผนที่', Map],
+    ['spots', 'จุดของฉัน', MapPin],
+    ['catch', 'บันทึกจับปลา', Fish],
+    ['fuel', 'น้ำมัน', Fuel],
+    ['profile', 'โปรไฟล์', UserRound],
+  ]
   return (
     <nav className="bottom-nav" aria-label="เมนูหลัก">
       <ul role="list">
@@ -55,7 +61,6 @@ function BottomNav({ active, onChange }: { active: Tab; onChange: (tab: Tab) => 
             <button type="button" className={active === id ? 'active' : ''} aria-current={active === id ? 'page' : undefined} onClick={() => onChange(id)}>
               <span className="bottom-nav-icon-wrap">
                 <Icon aria-hidden="true" />
-                {id === 'catch' && <Fuel className="bottom-nav-badge-icon" aria-hidden="true" />}
               </span>
               <span>{label}</span>
             </button>
@@ -67,7 +72,18 @@ function BottomNav({ active, onChange }: { active: Tab; onChange: (tab: Tab) => 
 }
 
 function ScreenHeader({ title, back, action }: { title: string; back?: () => void; action?: React.ReactNode }) {
-  return <header className="screen-header">{back ? <button className="icon-button" type="button" onClick={back} aria-label="ย้อนกลับ"><ChevronLeft /></button> : <Logo compact />}<h1>{title}</h1><div className="header-action">{action}</div></header>
+  return (
+    <header className="screen-header">
+      {back
+        ? <button className="icon-button" type="button" onClick={back} aria-label="ย้อนกลับ"><ChevronLeft /></button>
+        : <Logo compact />}
+      {/* แสดง h1 เฉพาะหน้าที่มีปุ่มย้อนกลับ (หน้า detail) */}
+      {back && <h1>{title}</h1>}
+      {/* หน้าหลักไม่มี title กลาง — ใช้ visually-hidden เพื่อ accessibility */}
+      {!back && <span className="visually-hidden">{title}</span>}
+      <div className="header-action">{action}</div>
+    </header>
+  )
 }
 
 function Badge({ children, tone = 'info' }: { children: React.ReactNode; tone?: 'info' | 'success' | 'warning' | 'danger' }) { return <span className={`badge ${tone}`}>{children}</span> }
@@ -166,7 +182,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme
-    document.title = `${activeTab === 'map' ? 'แผนที่' : activeTab === 'spots' ? 'จุดของฉัน' : activeTab === 'catch' ? 'บันทึกจับปลา' : 'โปรไฟล์'} | SIRINAPHA`
+    document.title = `${activeTab === 'map' ? 'แผนที่' : activeTab === 'spots' ? 'จุดของฉัน' : activeTab === 'catch' ? 'บันทึกจับปลา' : activeTab === 'fuel' ? 'ประมาณการน้ำมัน' : 'โปรไฟล์'} | SIRINAPHA`
   }, [activeTab, preferences.theme])
 
   useEffect(() => {
@@ -320,6 +336,7 @@ export default function App() {
         </section>}
         {activeTab === 'spots' && <SpotsScreen spots={spots} catches={catches} packages={packages} detailId={spotDetailId} onDetail={setSpotDetailId} onMap={openSpotOnMap} onDelete={deleteSpot} onCopy={copyCoordinate} onExport={exportSpot} onDownload={downloadPackage} onCatch={id => { setSpotDetailId(null); setActiveTab('catch'); sessionStorage.setItem('catch-spot', id) }} />}
         {activeTab === 'catch' && <CatchScreen spots={spots} catches={catches} onSaved={async () => { await refresh(); announce('บันทึกการจับในอุปกรณ์นี้แล้ว') }} />}
+        {activeTab === 'fuel' && <FuelScreen />}
         {activeTab === 'profile' && <ProfileScreen preferences={preferences} packages={packages} onPreferences={updatePreferences} onInbox={openInbox} onDeletePackage={async id => { await localRepository.remove('packages', id); refresh(); announce('ลบแพ็กเกจแล้ว ข้อมูลจุดและการจับยังอยู่') }} onLogout={() => { localStorage.removeItem('sirinapha-demo'); setAuthenticated(false) }} />}
       </main>
       <BottomNav active={activeTab} onChange={tab => { setActiveTab(tab); setSpotDetailId(null) }} />
@@ -385,12 +402,22 @@ function CatchScreen({ spots, catches, onSaved }: { spots: SavedSpot[]; catches:
     const record: CatchEvent = { id: createUUID(), spotId, coordinateSnapshot, occurredAt: new Date(String(data.get('occurredAt'))).toISOString(), gear: String(data.get('gear')).trim(), notes: String(data.get('notes')).trim(), speciesEntries: entries }; await localRepository.put('catches', record); await localRepository.persistMutation('catch', record.id, 'upsert', record); setEntries([]); await onSaved()
   }
   return <section><ScreenHeader title="บันทึกการจับปลา" /><div className="content-wrap split-content"><div><form className="record-form" onSubmit={saveCatch}><label htmlFor="catch-date">วันและเวลา</label><input id="catch-date" name="occurredAt" type="datetime-local" defaultValue="2026-09-13T14:00" required /><label htmlFor="catch-spot">จุดที่บันทึกไว้ <small>ไม่บังคับ</small></label><select id="catch-spot" name="spotId" defaultValue={defaultSpot}><option value="">ไม่ผูกกับจุด</option>{spots.map(spot => <option key={spot.id} value={spot.id}>{spot.name}</option>)}</select><label htmlFor="gear">เครื่องมือประมง</label><input id="gear" name="gear" /><label htmlFor="catch-notes">หมายเหตุ</label><textarea id="catch-notes" name="notes" rows={2} /><h2>ชนิดและปริมาณ</h2>{entries.length > 0 && <ul className="entry-list" role="list">{entries.map(entry => <li key={entry.id}><span>{entry.speciesName}</span><strong>{entry.quantity} {entry.unit === 'count' ? 'ตัว' : 'kg'}</strong><button type="button" className="icon-button" onClick={() => setEntries(value => value.filter(item => item.id !== entry.id))} aria-label={`ลบ ${entry.speciesName}`}><X /></button></li>)}</ul>}<button type="submit" className="button primary">บันทึกเหตุการณ์{entries.length === 0 ? ' (ไม่ได้ปลา)' : ''}</button><p className="honesty">การไม่ได้ปลา (0 รายการ) เป็นบันทึกที่ถูกต้อง • kg และจำนวนตัวไม่ถูกรวมกัน</p></form><form className="species-form" onSubmit={addEntry}><label htmlFor="species">ชนิดปลา</label><input id="species" name="species" required /><label htmlFor="quantity">ปริมาณ</label><input id="quantity" name="quantity" type="number" min="0" step="0.01" required /><label htmlFor="quantity-unit">หน่วย</label><select id="quantity-unit" name="unit"><option value="kg">kg</option><option value="count">จำนวนตัว</option></select><button type="submit" className="button secondary"><Plus />เพิ่มชนิด</button>{error && <p role="alert" className="error-text">{error}</p>}</form></div><div><h2>ประวัติล่าสุด</h2>{catches.length ? <ul className="catch-history" role="list">{catches.map(record => <li key={record.id}><Fish aria-hidden="true" /><div><strong>{formatBangkok(record.occurredAt)}</strong><span>{record.speciesEntries.map(entry => `${entry.speciesName} ${entry.quantity} ${entry.unit}`).join(' • ') || 'ไม่ได้ปลา'}</span><small>{formatCoordinate(record.coordinateSnapshot)}{record.spotId && !spots.some(spot => spot.id === record.spotId) ? ' • จุดเดิมถูกลบแล้ว' : ''}</small></div></li>)}</ul> : <EmptyState icon={Fish} title="ยังไม่มีบันทึก" body="เหตุการณ์แต่ละครั้งจะถูกเก็บแยกกัน" />}</div></div>
-    <div className="content-wrap"><FuelCard /></div>
   </section>
 }
 
 function ProfileScreen({ preferences, packages, onPreferences, onInbox, onDeletePackage, onLogout }: { preferences: UserPreferences; packages: OfflinePackage[]; onPreferences: (value: UserPreferences) => void; onInbox: () => void; onDeletePackage: (id: string) => void; onLogout: () => void }) {
   return <section><ScreenHeader title="โปรไฟล์และการตั้งค่า" /><div className="content-wrap profile-grid"><div><article className="account-card"><div className="avatar"><UserRound aria-hidden="true" /></div><div><strong>ผู้ใช้โหมดตัวอย่าง</strong><span>ไม่มีบัญชีหรือการซิงก์เซิร์ฟเวอร์</span></div><Badge>Demo</Badge></article><div className="settings-list"><button onClick={onInbox}><Bell /><span>การแจ้งเตือน<small>กล่องข้อความร่วมกับไอคอนบนแผนที่</small></span><ChevronLeft className="chevron-right" /></button><label><Settings /><span>ธีม<small>ปรับการแสดงผลบนอุปกรณ์นี้</small></span><select value={preferences.theme} onChange={event => onPreferences({ ...preferences, theme: event.target.value as 'light' | 'dark' })}><option value="light">สว่าง</option><option value="dark">มืด</option></select></label><label><Compass /><span>หน่วยระยะทาง</span><select value={preferences.distanceUnit} onChange={event => onPreferences({ ...preferences, distanceUnit: event.target.value as 'NM' | 'km' })}><option>NM</option><option>km</option></select></label><label><Navigation /><span>หน่วยความเร็ว</span><select value={preferences.speedUnit} onChange={event => onPreferences({ ...preferences, speedUnit: event.target.value as 'kn' | 'km/h' })}><option>kn</option><option>km/h</option></select></label></div></div><div><section className="offline-section"><div className="section-title"><Database /><div><h2>ข้อมูลออฟไลน์</h2><p>แพ็กเกจพื้นที่ตัวอย่าง • จำกัดแนะนำไม่เกิน 50 MB</p></div></div>{packages.length ? packages.map(pack => <div key={pack.id} className="package-row"><PackageCard pack={pack} /><button className="button danger-outline" onClick={() => onDeletePackage(pack.id)}><Trash2 />ลบแพ็กเกจ</button></div>) : <p className="muted">ยังไม่มีแพ็กเกจ เลือกดาวน์โหลดจากรายละเอียดจุด</p>}</section><button type="button" className="button danger-outline logout" onClick={onLogout}>ออกจากโหมดตัวอย่าง</button></div></div></section>
+}
+
+function FuelScreen() {
+  return (
+    <section>
+      <ScreenHeader title="ประมาณการน้ำมัน" />
+      <div className="content-wrap">
+        <FuelCard />
+      </div>
+    </section>
+  )
 }
 
 function Inbox({ notifications, onBack, onDestination }: { notifications: NotificationItem[]; onBack: () => void; onDestination: (item: NotificationItem) => void }) {

@@ -282,6 +282,8 @@
     width: min(100% - 1.5rem, 72rem);
     margin-inline: auto; padding-block: 1rem 7rem;
   }
+  /* หน้าที่ไม่มี ScreenHeader เพิ่ม padding-top ให้ห่างจากขอบ */
+  .content-main > section > .content-wrap:first-child { padding-top: 1.5rem; }
 
   /* Search field */
   .search-field { position: relative; display: flex; align-items: center; margin-bottom: 1rem; }
@@ -516,7 +518,7 @@
     will-change: transform;
   }
   .bottom-nav ul {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     height: 68px; margin: 0; padding: 0; list-style: none;
   }
   .bottom-nav li { position: relative; }
