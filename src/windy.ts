@@ -44,7 +44,7 @@ export async function sampleFromWindy(coordinate: Coordinate, layerId: LayerId, 
   if (!request || typeof window === 'undefined') return null
 
   // ถ้าเคยได้ 503 (proxy ไม่มี key) ให้ skip ทุก request ในครั้งต่อไปทันที
-  if (sessionStorage.getItem('windy-unavailable') === '1') return null
+  if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('windy-unavailable') === '1') return null
 
   try {
     const response = await fetch(POINT_FORECAST_PATH, {
@@ -56,7 +56,7 @@ export async function sampleFromWindy(coordinate: Coordinate, layerId: LayerId, 
     if (response.status === 204) return null
     if (response.status === 503) {
       // proxy ไม่มี key — mark ไว้ใน session เพื่อ skip request ครั้งต่อไป
-      sessionStorage.setItem('windy-unavailable', '1')
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('windy-unavailable', '1')
       return null
     }
     if (!response.ok) throw new Error(`Windy proxy returned ${response.status}`)

@@ -94,16 +94,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), windyPointProxy(env.WINDY_POINT_FORECAST_KEY)],
-    server: {
-      strictPort: true,
-      hmr: {
-        protocol: 'ws',
-        host: 'localhost',
-        port: 5173,
-        clientPort: 5173,
-      },
-    },
-    build: {},
     test: { environment: 'node', include: ['src/**/*.test.ts'] },
   }
 })
