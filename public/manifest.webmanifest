@@ -1,0 +1,11 @@
+{
+  "name": "SIRINAPHA Marine Decision Map",
+  "short_name": "SIRINAPHA",
+  "description": "แผนที่ช่วยตัดสินใจทางทะเล — ข้อมูลตัวอย่าง",
+  "lang": "th",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f8fa",
+  "theme_color": "#349fd6",
+  "icons": [{ "src": "/logo-image.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

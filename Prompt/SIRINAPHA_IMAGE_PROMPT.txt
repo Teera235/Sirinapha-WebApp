@@ -1,0 +1,23 @@
+Use case: ui-mockup. Create a polished high-resolution landscape frontend design presentation board for SIRINAPHA / Marine Decision Map, Thai commercial fishing mobile web app. Image 1 is only reference for presentation style: coordinated phone screen overview, sea blue brand, light background. Image 2 is the actual logo: faithfully use that blue fish/wave logo in brand header and login. Redesign all UI to this new spec. Wide 3:2 board, maximum detail. 18 equally large straight-on phone UI frames in 3 rows of 6, consistent aligned grid, small numbered English screen captions outside each phone, minimal header, no wasted sidebar or decorative ocean photos. Typography excellent, concise legible Thai labels and English technical units. White surfaces, brand blue #349FD6, cyan, dark readable text, neutral borders, restrained radius. Realistic Gulf of Thailand coastal basemap in map views, geographic overlays not abstract wallpaper. Small badge "ข้อมูลตัวอย่าง" on marine data views. Map-first professional maritime instrument tool, no chatbot, no FSI scores, no recommendations.
+Row 1 screens:
+01 Login: actual logo, SIRINAPHA, email/password, sign in, LINE and Facebook labeled buttons.
+02 GPS permission: same marine map behind compact permission modal, "ใช้ตำแหน่งของคุณ", "อนุญาต", "ภายหลัง".
+03 Map Home / Wind: full map, top coordinate search and notification bell, selected chip "ลม", sparse directional arrows and single wind color field, GPS right, compact legend kn, date/time slider above bottom nav, compact "เวลาแสดงผล 13 ก.ย. 14:00" and source updated timestamp.
+04 Select Data: same map visibly behind bottom sheet with single-select rows and chevrons: ลม selected, คลื่น, ฝน, กระแสน้ำ, น้ำขึ้นน้ำลง, แสงจันทร์, เขตพื้นที่. Absolutely no on/off switches in this selector.
+05 Waves: identical map viewport/time, chip คลื่น, wave field only, legend m, value 1.2 m.
+06 Rain: identical map viewport/time, chip ฝน, rain patches only, legend mm/h.
+Row 2:
+07 Surface Current: same map with current direction arrows and speed m/s, chip กระแสน้ำผิวหน้า.
+08 Tide: map with selected station above concise hourly tide line chart and station distance, m datum labeled, same selected date.
+09 Moon: restrained light UI, date and location, small lunar phase illustration, 62% illumination, rise/set and sunrise/sunset tidy rows.
+10 Risk & Zone: map with hatched synthetic polygon labeled เขตตัวอย่าง, bottom zone conditions and effective date, no broad all-safe green declarations.
+11 Point Detail: same wind map selected pin and compact sheet with 12.6500 N, 100.8500 E, 14 kn, time, copy coordinate and บันทึกจุด.
+12 Saved Spots: list with location thumbnails, names จุด A / จุด B, tags, history count, add point.
+Row 3:
+13 Saved Spot Detail: mini map, จุด A, coordinate, catch history rows 120 kg and 85 kg on separate dates, actions ดูบนแผนที่ / บันทึกการจับ / ดาวน์โหลดบริเวณนี้.
+14 Offline Package: area boundary preview around จุด A, chosen extent, layers/time range, 48 MB illustrative estimate, download progress, package ready and data-age labels.
+15 Catch Log: date, saved spot selector, fish species rows and kg amounts, add species, save button, compact history link.
+16 Vessel & Fuel: vessel name, speed 8 kn, burn 12 L/h, distance 24 NM one-way and return switch off, fishing 2 h, price 32 THB/L, reserve 10%; total 66 L and 2,112 THB labeled estimate; unit selectors NM/km, kn/km/h.
+17 Profile & Settings: account then rows เรือของฉัน, หน่วย, การแจ้งเตือน, ข้อมูลออฟไลน์, ช่วยเหลือ; preference switches only here.
+18 Notifications: grouped sample data alerts and offline package statuses, actionable rows leading back to relevant point/zone, no fake live alarm.
+Consistent four-item bottom navigation on main authenticated screens: แผนที่ / จุดของฉัน / บันทึกจับปลา / โปรไฟล์. Subviews may show back header and hide nav when modal. No five-tab navigation. Maps retain maximal visual space; sheets compact. This is a beautiful coherent UI design board, not implementation code or marketing page. Board footer tiny: "Frontend concept • Single map, one data view at a time • Demo data".

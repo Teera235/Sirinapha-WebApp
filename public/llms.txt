@@ -1,0 +1,10 @@
+# SIRINAPHA Marine Decision Map
+
+> Thai-first frontend prototype for exploring deterministic marine sample data on a synthetic, token-free map.
+
+This is not a live-data, production navigation, legal-zone, authentication, or safety system. All marine readings are labelled `ข้อมูลตัวอย่าง`.
+
+## Resources
+
+- [Open the local application](/): Choose `เข้าใช้งานโหมดตัวอย่าง` to explore the prototype.
+- [Crawler policy](/robots.txt): Local prototype crawling policy.
