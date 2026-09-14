@@ -106,7 +106,7 @@
   /* overlay โปร่งใสสำหรับโหมดเลือกพิกัด */
   .windy-select-overlay { position: absolute; inset: 0; z-index: 5; cursor: crosshair; background: rgba(2,132,199,.06); }
 
-  /* ปุ่มเลือกจุด — วางซ้ายล่างเหนือ sheet */
+  /* ปุ่มเลือกจุด — วางซ้ายล่าง เหนือ bottom-nav แต่ไม่ทับ sheet */
   .windy-select-btn { position: absolute; z-index: 6; bottom: calc(1rem + env(safe-area-inset-bottom)); left: .75rem; display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .35rem .75rem; background: var(--surface); color: var(--ink); border: 1.5px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); font-weight: 700; font-size: .82rem; transition: background 160ms, color 160ms; }
   .windy-select-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
   .windy-select-btn svg { flex: 0 0 auto; }
@@ -127,6 +127,11 @@
   .map-tools > * { pointer-events: auto; }
   .layer-trigger { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 4.6rem); left: .75rem; display: flex; gap: .45rem; align-items: center; min-height: 44px; padding: .35rem .5rem .35rem .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); font-weight: 700; pointer-events: auto; touch-action: manipulation; }
   .layer-trigger > svg { width: 1.1rem; }
+
+  /* ซ่อน layer-trigger/map-tools เมื่อ sheet เปิด — ป้องกันการทับซ้อนบน mobile */
+  .map-controls--hidden { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+  /* บน desktop sheet อยู่ขวา ไม่ชนกัน — คืนการแสดงผล */
+  @media (min-width: 48rem) { .map-controls--hidden { opacity: 1; pointer-events: auto; } }
 
   .map-sheet { position: absolute; z-index: 4; inset: auto 0 0; max-height: 19rem; padding: .45rem 1rem calc(.8rem + env(safe-area-inset-bottom)); overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; box-shadow: 0 -8px 24px rgb(16 42 67 / .14); animation: sheet-up 240ms cubic-bezier(.4,0,.2,1); }
   @keyframes sheet-up { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -302,7 +307,6 @@
   .map-tools { top: 5rem; }
   .map-topbar { right: 25rem; }
   .sheet-handle { display: none; }
-  .windy-select-btn { bottom: 1rem; left: 1rem; }
   .sample-grid { grid-template-columns: 1fr; }
   .sample-grid > .badge { position: static; }
   .reading strong { font-size: 3rem; }

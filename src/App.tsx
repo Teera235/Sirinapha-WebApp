@@ -288,13 +288,13 @@ export default function App() {
       <main id="main-content" tabIndex={-1} className={activeTab === 'map' ? 'map-main' : 'content-main'}>
         {activeTab === 'map' && <section className="map-screen" aria-labelledby="map-title">
           <h1 id="map-title" className="visually-hidden">แผนที่ข้อมูลทะเลตัวอย่าง</h1>
-          <WindyMap layerId={layerId} selected={selected} flyTo={flyTo} onSelect={handleMapSelect} />
+          <WindyMap layerId={layerId} selected={selected} flyTo={flyTo} onSelect={handleMapSelect} hideSelectBtn={isSheetOpen} />
           <div className="map-topbar">
             <form className="coordinate-search" onSubmit={searchCoordinate}><label className="visually-hidden" htmlFor="coordinate">ค้นหาละติจูดและลองจิจูด WGS84</label><Search aria-hidden="true" /><input id="coordinate" name="coordinate" autoComplete="off" placeholder="12.6500, 100.8500" inputMode="text" /><button type="submit" aria-label="ค้นหาพิกัด">ค้นหา</button></form>
             <button className="icon-button bell" type="button" aria-label={`การแจ้งเตือน${unread ? ` ยังไม่อ่าน ${unread} รายการ` : ''}`} onClick={openInbox}><Bell />{unread > 0 && <span>{unread}</span>}</button>
           </div>
-          <div className="map-tools"><button type="button" className="icon-button" onClick={locate} aria-label="ใช้ตำแหน่งของฉัน"><LocateFixed /></button></div>
-          <button className="layer-trigger" type="button" onClick={() => layerDialog.current?.showModal()}><Menu aria-hidden="true" /><span>{metadata.displayName}</span><Badge>ข้อมูลตัวอย่าง</Badge></button>
+          <div className={`map-tools${isSheetOpen ? ' map-controls--hidden' : ''}`}><button type="button" className="icon-button" onClick={locate} aria-label="ใช้ตำแหน่งของฉัน"><LocateFixed /></button></div>
+          <button className={`layer-trigger${isSheetOpen ? ' map-controls--hidden' : ''}`} type="button" onClick={() => layerDialog.current?.showModal()}><Menu aria-hidden="true" /><span>{metadata.displayName}</span><Badge>ข้อมูลตัวอย่าง</Badge></button>
           
           {/* เรนเดอร์ Popup sheet เฉพาะเมื่อ isSheetOpen เป็น true */}
           {isSheetOpen && (

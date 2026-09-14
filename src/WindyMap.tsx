@@ -43,19 +43,11 @@ interface Props {
   selected: Coordinate
   flyTo?: Coordinate | null
   onSelect?: (coordinate: Coordinate) => void
+  /** เมื่อ true ปุ่มเลือกจุดจะซ่อนตัว (popup sheet กำลังแสดงอยู่) */
+  hideSelectBtn?: boolean
 }
 
-/**
- * WindyMap — iframe ของ Windy.com
- *
- * วาง iframe และ overlay elements โดยตรงใน .map-screen ของ App.tsx
- * ไม่มี wrapper div ซ้อน เพื่อให้ desktop layout ไม่พัง
- *
- * การเลือกจุด: เนื่องจาก Windy เป็น cross-origin iframe ไม่สามารถ intercept
- * click ได้ จึงใช้ "โหมดเลือกจุด" — กดปุ่มแล้วแตะบน overlay เพื่อประมาณพิกัด
- * จาก pixel position และ zoom level ปัจจุบัน
- */
-export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSelect }: Props) {
+export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSelect, hideSelectBtn }: Props) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const lastCenterRef = useRef<Coordinate>(selected)
@@ -64,7 +56,6 @@ export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSel
 
   const center = flyTo ?? selected
 
-  // อัปเดต src เฉพาะเมื่อ layer หรือ center เปลี่ยนจริง (ไม่ reload ทุก render)
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
@@ -79,11 +70,15 @@ export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSel
     }
   }, [layerId, center])
 
+  // ปิด selectMode อัตโนมัติเมื่อ popup เปิด
+  useEffect(() => {
+    if (hideSelectBtn) setSelectMode(false)
+  }, [hideSelectBtn])
+
   const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!overlayRef.current || !onSelect) return
     const rect = overlayRef.current.getBoundingClientRect()
-    // ประมาณพิกัดจาก pixel offset เทียบกับ center และ zoom ~7
-    const degPerPixel = 0.012  // ~zoom 7 ≈ 0.012°/px
+    const degPerPixel = 0.012
     const deltaLon = (e.clientX - rect.left - rect.width / 2) * degPerPixel
     const deltaLat = -(e.clientY - rect.top - rect.height / 2) * degPerPixel
     onSelect({
@@ -95,7 +90,6 @@ export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSel
 
   return (
     <>
-      {/* iframe วาง position: absolute; inset: 0 ใน .map-screen */}
       <iframe
         ref={iframeRef}
         className="map-canvas windy-iframe"
@@ -108,7 +102,6 @@ export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSel
         aria-label="แผนที่ Windy.com"
       />
 
-      {/* Overlay สำหรับเลือกพิกัด — ทำงานเฉพาะเมื่อ selectMode เปิด */}
       {selectMode && (
         <div
           ref={overlayRef}
@@ -121,17 +114,19 @@ export const WindyMap = memo(function WindyMap({ layerId, selected, flyTo, onSel
         />
       )}
 
-      {/* ปุ่มเปิด/ปิดโหมดเลือกพิกัด */}
-      <button
-        type="button"
-        className={`windy-select-btn${selectMode ? ' active' : ''}`}
-        onClick={() => setSelectMode(v => !v)}
-        aria-label={selectMode ? 'ยกเลิกการเลือกพิกัด' : 'เลือกพิกัดบนแผนที่'}
-        aria-pressed={selectMode}
-      >
-        <Crosshair size={18} aria-hidden="true" />
-        <span>{selectMode ? 'แตะที่แผนที่' : 'เลือกจุด'}</span>
-      </button>
+      {/* ซ่อนปุ่มเมื่อ popup sheet เปิดอยู่ */}
+      {!hideSelectBtn && (
+        <button
+          type="button"
+          className={`windy-select-btn${selectMode ? ' active' : ''}`}
+          onClick={() => setSelectMode(v => !v)}
+          aria-label={selectMode ? 'ยกเลิกการเลือกพิกัด' : 'เลือกพิกัดบนแผนที่'}
+          aria-pressed={selectMode}
+        >
+          <Crosshair size={18} aria-hidden="true" />
+          <span>{selectMode ? 'แตะที่แผนที่' : 'เลือกจุด'}</span>
+        </button>
+      )}
     </>
   )
 })
