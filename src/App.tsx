@@ -1,19 +1,19 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Anchor, Bell, Check, ChevronLeft, CloudDownload, Compass, Copy, Database, Download,
+  Anchor, Bell, BookOpen, Check, ChevronLeft, CloudDownload, Compass, Copy, Database, Download,
   Eye, Fish, Fuel, Info, LocateFixed, LockKeyhole, Map, MapPin, Menu, Moon, Navigation, Plus,
-  Search, Settings, Trash2, UserRound, Waves, Wind, X,
+  Search, Settings, ShieldCheck, Trash2, UserRound, Waves, Wind, X,
 } from 'lucide-react'
-import { WindyMap } from './WindyMap'
 import { calculateFuel, distanceKm, formatBangkok, formatCoordinate, parseCoordinate, spotCsv } from './lib'
 import { forecastTimes, layers, marineService } from './marine'
 import { localRepository } from './storage'
 import type { CatchEvent, Coordinate, FuelInput, LayerId, NotificationItem, OfflinePackage, PointSample, SavedSpot, SpeciesEntry, UserPreferences } from './types'
 
 const DEFAULT_COORDINATE: Coordinate = { latitude: 12.65, longitude: 100.85 }
-type Tab = 'map' | 'spots' | 'catch' | 'fuel' | 'profile'
+type Tab = 'map' | 'spots' | 'catch' | 'profile'
 const defaults: UserPreferences = { id: 'preferences', distanceUnit: 'NM', speedUnit: 'kn', theme: 'light', notifications: true }
 const layerIcon: Record<LayerId, typeof Wind> = { wind: Wind, wave: Waves, rain: CloudDownload, current: Navigation, tide: Anchor, moon: Moon, zones: MapPin }
+const MarineMap = lazy(() => import('./MarineMap').then(module => ({ default: module.MarineMap })))
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return <div className={`brand ${compact ? 'brand-compact' : ''}`}><img src="/logo-image.svg" alt="" width="72" height="72" /><div><strong>SIRINAPHA</strong><span>Baan-Pla Link</span></div></div>
@@ -50,8 +50,7 @@ function BottomNav({ active, onChange }: { active: Tab; onChange: (tab: Tab) => 
     ['map', 'แผนที่', Map],
     ['spots', 'จุดของฉัน', MapPin],
     ['catch', 'บันทึกจับปลา', Fish],
-    ['fuel', 'น้ำมัน', Fuel],
-    ['profile', 'โปรไฟล์', UserRound],
+    ['profile', 'เพิ่มเติม', Menu],
   ]
   return (
     <nav className="bottom-nav" aria-label="เมนูหลัก">
@@ -77,10 +76,7 @@ function ScreenHeader({ title, back, action }: { title: string; back?: () => voi
       {back
         ? <button className="icon-button" type="button" onClick={back} aria-label="ย้อนกลับ"><ChevronLeft /></button>
         : <Logo compact />}
-      {/* แสดง h1 เฉพาะหน้าที่มีปุ่มย้อนกลับ (หน้า detail) */}
-      {back && <h1>{title}</h1>}
-      {/* หน้าหลักไม่มี title กลาง — ใช้ visually-hidden เพื่อ accessibility */}
-      {!back && <span className="visually-hidden">{title}</span>}
+      <h1>{title}</h1>
       <div className="header-action">{action}</div>
     </header>
   )
@@ -182,8 +178,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme
-    document.title = `${activeTab === 'map' ? 'แผนที่' : activeTab === 'spots' ? 'จุดของฉัน' : activeTab === 'catch' ? 'บันทึกจับปลา' : activeTab === 'fuel' ? 'ประมาณการน้ำมัน' : 'โปรไฟล์'} | SIRINAPHA`
-  }, [activeTab, preferences.theme])
+    document.title = `${!authenticated ? 'เข้าสู่ระบบ' : activeTab === 'map' ? 'แผนที่' : activeTab === 'spots' ? 'จุดของฉัน' : activeTab === 'catch' ? 'บันทึกจับปลา' : 'เพิ่มเติม'} | SIRINAPHA`
+  }, [activeTab, authenticated, preferences.theme])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -296,7 +292,7 @@ export default function App() {
 
   if (!authenticated) return <><a className="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a><Login onDemo={() => { localStorage.setItem('sirinapha-demo', 'true'); setAuthenticated(true) }} /></>
 
-  const unread = notifications.filter(item => !item.read).length
+  const unread = preferences.notifications ? notifications.filter(item => !item.read).length : 0
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
     <div className="live-region" aria-live="polite" aria-atomic="true">{message}</div>
@@ -304,7 +300,7 @@ export default function App() {
       <main id="main-content" tabIndex={-1} className={activeTab === 'map' ? 'map-main' : 'content-main'}>
         {activeTab === 'map' && <section className="map-screen" aria-labelledby="map-title">
           <h1 id="map-title" className="visually-hidden">แผนที่ข้อมูลทะเลตัวอย่าง</h1>
-          <WindyMap layerId={layerId} selected={selected} flyTo={flyTo} onSelect={handleMapSelect} hideSelectBtn={isSheetOpen} />
+          <Suspense fallback={<div className="map-loading"><span className="spinner" aria-hidden="true" />กำลังเปิดแผนที่…</div>}><MarineMap layerId={layerId} validAt={validAt} selected={selected} flyTo={flyTo} onSelect={handleMapSelect} /></Suspense>
           <div className="map-topbar">
             <form className="coordinate-search" onSubmit={searchCoordinate}><label className="visually-hidden" htmlFor="coordinate">ค้นหาละติจูดและลองจิจูด WGS84</label><Search aria-hidden="true" /><input id="coordinate" name="coordinate" autoComplete="off" placeholder="12.6500, 100.8500" inputMode="text" /><button type="submit" aria-label="ค้นหาพิกัด">ค้นหา</button></form>
             <button className="icon-button bell" type="button" aria-label={`การแจ้งเตือน${unread ? ` ยังไม่อ่าน ${unread} รายการ` : ''}`} onClick={openInbox}><Bell />{unread > 0 && <span>{unread}</span>}</button>
@@ -336,8 +332,7 @@ export default function App() {
         </section>}
         {activeTab === 'spots' && <SpotsScreen spots={spots} catches={catches} packages={packages} detailId={spotDetailId} onDetail={setSpotDetailId} onMap={openSpotOnMap} onDelete={deleteSpot} onCopy={copyCoordinate} onExport={exportSpot} onDownload={downloadPackage} onCatch={id => { setSpotDetailId(null); setActiveTab('catch'); sessionStorage.setItem('catch-spot', id) }} />}
         {activeTab === 'catch' && <CatchScreen spots={spots} catches={catches} onSaved={async () => { await refresh(); announce('บันทึกการจับในอุปกรณ์นี้แล้ว') }} />}
-        {activeTab === 'fuel' && <FuelScreen />}
-        {activeTab === 'profile' && <ProfileScreen preferences={preferences} packages={packages} onPreferences={updatePreferences} onInbox={openInbox} onDeletePackage={async id => { await localRepository.remove('packages', id); refresh(); announce('ลบแพ็กเกจแล้ว ข้อมูลจุดและการจับยังอยู่') }} onLogout={() => { localStorage.removeItem('sirinapha-demo'); setAuthenticated(false) }} />}
+        {activeTab === 'profile' && <ProfileScreen preferences={preferences} packages={packages} spots={spots} catches={catches} onPreferences={updatePreferences} onInbox={openInbox} onAnnounce={announce} onDeletePackage={async id => { await localRepository.remove('packages', id); refresh(); announce('ลบแพ็กเกจแล้ว ข้อมูลจุดและการจับยังอยู่') }} onLogout={() => { localStorage.removeItem('sirinapha-demo'); setAuthenticated(false) }} />}
       </main>
       <BottomNav active={activeTab} onChange={tab => { setActiveTab(tab); setSpotDetailId(null) }} />
     </>}
@@ -405,19 +400,35 @@ function CatchScreen({ spots, catches, onSaved }: { spots: SavedSpot[]; catches:
   </section>
 }
 
-function ProfileScreen({ preferences, packages, onPreferences, onInbox, onDeletePackage, onLogout }: { preferences: UserPreferences; packages: OfflinePackage[]; onPreferences: (value: UserPreferences) => void; onInbox: () => void; onDeletePackage: (id: string) => void; onLogout: () => void }) {
-  return <section><ScreenHeader title="โปรไฟล์และการตั้งค่า" /><div className="content-wrap profile-grid"><div><article className="account-card"><div className="avatar"><UserRound aria-hidden="true" /></div><div><strong>ผู้ใช้โหมดตัวอย่าง</strong><span>ไม่มีบัญชีหรือการซิงก์เซิร์ฟเวอร์</span></div><Badge>Demo</Badge></article><div className="settings-list"><button onClick={onInbox}><Bell /><span>การแจ้งเตือน<small>กล่องข้อความร่วมกับไอคอนบนแผนที่</small></span><ChevronLeft className="chevron-right" /></button><label><Settings /><span>ธีม<small>ปรับการแสดงผลบนอุปกรณ์นี้</small></span><select value={preferences.theme} onChange={event => onPreferences({ ...preferences, theme: event.target.value as 'light' | 'dark' })}><option value="light">สว่าง</option><option value="dark">มืด</option></select></label><label><Compass /><span>หน่วยระยะทาง</span><select value={preferences.distanceUnit} onChange={event => onPreferences({ ...preferences, distanceUnit: event.target.value as 'NM' | 'km' })}><option>NM</option><option>km</option></select></label><label><Navigation /><span>หน่วยความเร็ว</span><select value={preferences.speedUnit} onChange={event => onPreferences({ ...preferences, speedUnit: event.target.value as 'kn' | 'km/h' })}><option>kn</option><option>km/h</option></select></label></div></div><div><section className="offline-section"><div className="section-title"><Database /><div><h2>ข้อมูลออฟไลน์</h2><p>แพ็กเกจพื้นที่ตัวอย่าง • จำกัดแนะนำไม่เกิน 50 MB</p></div></div>{packages.length ? packages.map(pack => <div key={pack.id} className="package-row"><PackageCard pack={pack} /><button className="button danger-outline" onClick={() => onDeletePackage(pack.id)}><Trash2 />ลบแพ็กเกจ</button></div>) : <p className="muted">ยังไม่มีแพ็กเกจ เลือกดาวน์โหลดจากรายละเอียดจุด</p>}</section><button type="button" className="button danger-outline logout" onClick={onLogout}>ออกจากโหมดตัวอย่าง</button></div></div></section>
-}
+function ProfileScreen({ preferences, packages, spots, catches, onPreferences, onInbox, onAnnounce, onDeletePackage, onLogout }: { preferences: UserPreferences; packages: OfflinePackage[]; spots: SavedSpot[]; catches: CatchEvent[]; onPreferences: (value: UserPreferences) => void; onInbox: () => void; onAnnounce: (message: string) => void; onDeletePackage: (id: string) => void; onLogout: () => void }) {
+  const [page, setPage] = useState<'menu' | 'profile' | 'settings' | 'fuel' | 'offline' | 'backup' | 'guide' | 'privacy'>('menu')
+  const back = () => setPage('menu')
+  const titles = { menu: 'เพิ่มเติม', profile: 'โปรไฟล์', settings: 'การตั้งค่า', fuel: 'คำนวณน้ำมัน', offline: 'ข้อมูลออฟไลน์', backup: 'สำรองข้อมูล', guide: 'คู่มือใช้งาน', privacy: 'ข้อมูลและความเป็นส่วนตัว' }
+  const title = titles[page]
+  useEffect(() => { document.title = `${title} | SIRINAPHA` }, [title])
 
-function FuelScreen() {
-  return (
-    <section>
-      <ScreenHeader title="ประมาณการน้ำมัน" />
-      <div className="content-wrap">
-        <FuelCard />
-      </div>
-    </section>
-  )
+  const exportBackup = () => {
+    const backup = { format: 'sirinapha-backup', version: 1, exportedAt: new Date().toISOString(), spots, catches, preferences }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' }))
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `sirinapha-backup-${new Date().toISOString().slice(0, 10)}.json`; anchor.click(); URL.revokeObjectURL(url)
+    onAnnounce('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว')
+  }
+
+  if (page === 'profile') return <section><ScreenHeader title="โปรไฟล์" back={back} /><div className="content-wrap narrow-content"><article className="account-card"><div className="avatar"><UserRound aria-hidden="true" /></div><div><strong>ผู้ใช้โหมดตัวอย่าง</strong><span>ข้อมูลอยู่บนอุปกรณ์นี้เท่านั้น</span></div><Badge>Demo</Badge></article><section className="info-card"><h2>บัญชีผู้ใช้</h2><p>ต้นแบบนี้ยังไม่เชื่อมระบบสมาชิก จึงไม่มีอีเมล รหัสผ่าน หรือการซิงก์ข้อมูลกับเซิร์ฟเวอร์</p></section><button type="button" className="button danger-outline logout" onClick={onLogout}>ออกจากโหมดตัวอย่าง</button></div></section>
+
+  if (page === 'settings') return <section><ScreenHeader title="การตั้งค่า" back={back} /><div className="content-wrap narrow-content"><p className="section-label">การแสดงผลและหน่วย</p><div className="settings-list"><label><Settings aria-hidden="true" /><span>ธีม<small>ปรับการแสดงผลบนอุปกรณ์นี้</small></span><select aria-label="ธีม" value={preferences.theme} onChange={event => onPreferences({ ...preferences, theme: event.target.value as 'light' | 'dark' })}><option value="light">สว่าง</option><option value="dark">มืด</option></select></label><label><Compass aria-hidden="true" /><span>หน่วยระยะทาง</span><select aria-label="หน่วยระยะทาง" value={preferences.distanceUnit} onChange={event => onPreferences({ ...preferences, distanceUnit: event.target.value as 'NM' | 'km' })}><option>NM</option><option>km</option></select></label><label><Navigation aria-hidden="true" /><span>หน่วยความเร็ว</span><select aria-label="หน่วยความเร็ว" value={preferences.speedUnit} onChange={event => onPreferences({ ...preferences, speedUnit: event.target.value as 'kn' | 'km/h' })}><option>kn</option><option>km/h</option></select></label><label><Bell aria-hidden="true" /><span>จุดแจ้งเตือน<small>แสดงจำนวนรายการใหม่บนหน้าแผนที่</small></span><input className="switch-input" aria-label="แสดงจุดแจ้งเตือน" type="checkbox" checked={preferences.notifications} onChange={event => onPreferences({ ...preferences, notifications: event.target.checked })} /></label></div></div></section>
+
+  if (page === 'fuel') return <section><ScreenHeader title="คำนวณน้ำมัน" back={back} /><div className="content-wrap narrow-content"><FuelCard /></div></section>
+
+  if (page === 'offline') return <section><ScreenHeader title="ข้อมูลออฟไลน์" back={back} /><div className="content-wrap narrow-content"><section className="offline-section"><div className="section-title"><Database aria-hidden="true" /><div><h2>พื้นที่ที่ดาวน์โหลด</h2><p>แพ็กเกจตัวอย่าง • จำกัดแนะนำไม่เกิน 50 MB</p></div></div>{packages.length ? packages.map(pack => <div key={pack.id} className="package-row"><PackageCard pack={pack} /><button className="button danger-outline" onClick={() => onDeletePackage(pack.id)}><Trash2 aria-hidden="true" />ลบแพ็กเกจ</button></div>) : <EmptyState icon={Database} title="ยังไม่มีข้อมูลออฟไลน์" body="เลือกดาวน์โหลดจากหน้ารายละเอียดจุดที่บันทึกไว้" />}</section></div></section>
+
+  if (page === 'backup') return <section><ScreenHeader title="สำรองข้อมูล" back={back} /><div className="content-wrap narrow-content policy-stack"><section className="info-card hero-info"><Download aria-hidden="true" /><div><h2>เก็บสำเนาข้อมูลของคุณ</h2><p>ดาวน์โหลดจุดที่บันทึก ประวัติการจับ และการตั้งค่าเป็นไฟล์ JSON เพื่อเก็บไว้นอกอุปกรณ์</p></div></section><div className="data-summary"><div><strong>{spots.length}</strong><span>จุด</span></div><div><strong>{catches.length}</strong><span>บันทึกจับ</span></div><div><strong>JSON</strong><span>รูปแบบไฟล์</span></div></div><button className="button primary full-button" type="button" onClick={exportBackup}><Download aria-hidden="true" />ดาวน์โหลดไฟล์สำรอง</button><p className="honesty"><Info aria-hidden="true" />ไฟล์นี้อาจมีพิกัดและบันทึกส่วนตัว ควรเก็บในที่ปลอดภัย การนำเข้ากลับยังไม่เปิดใช้ในต้นแบบนี้</p></div></section>
+
+  if (page === 'guide') return <section><ScreenHeader title="คู่มือใช้งาน" back={back} /><div className="content-wrap narrow-content policy-stack"><ol className="guide-steps"><li><span>1</span><div><strong>สำรวจแผนที่</strong><p>แตะแผนที่หรือค้นหาพิกัด แล้วเลือกชั้นข้อมูลทะเลที่ต้องการดู</p></div></li><li><span>2</span><div><strong>บันทึกจุดสำคัญ</strong><p>ตั้งชื่อ ใส่แท็ก และดาวน์โหลดแพ็กเกจตัวอย่างไว้ใช้เมื่อสัญญาณไม่ดี</p></div></li><li><span>3</span><div><strong>บันทึกการจับทุกเที่ยว</strong><p>บันทึกชนิด ปริมาณ เครื่องมือ และกรณีไม่ได้ปลา เพื่อให้ประวัติไม่ลำเอียง</p></div></li><li><span>4</span><div><strong>สำรองก่อนเปลี่ยนอุปกรณ์</strong><p>ดาวน์โหลดไฟล์สำรอง เพราะข้อมูลยังไม่ซิงก์กับบัญชีหรือเซิร์ฟเวอร์</p></div></li></ol><section className="notice-banner"><Info aria-hidden="true" />มีปัญหาให้ลองโหลดหน้าใหม่ ข้อมูลที่บันทึกแล้วจะยังอยู่ในฐานข้อมูลของเบราว์เซอร์</section></div></section>
+
+  if (page === 'privacy') return <section><ScreenHeader title="ข้อมูลและความเป็นส่วนตัว" back={back} /><div className="content-wrap narrow-content policy-stack"><section className="info-card"><h2>ข้อมูลอยู่ที่ไหน</h2><p>จุด ประวัติการจับ แพ็กเกจออฟไลน์ และการตั้งค่าถูกเก็บใน IndexedDB ของเบราว์เซอร์บนอุปกรณ์นี้ ไม่มีบัญชีและไม่มีการซิงก์เซิร์ฟเวอร์ในต้นแบบ</p></section><section className="info-card"><h2>ตำแหน่งและสิทธิ์</h2><p>แอปขอตำแหน่งเฉพาะเมื่อคุณกดปุ่มตำแหน่งของฉัน คุณปฏิเสธสิทธิ์ได้และยังค้นหาหรือแตะแผนที่ได้ตามปกติ</p></section><section className="info-card"><h2>แหล่งข้อมูลและข้อจำกัด</h2><p>ชั้นข้อมูลทะเล ขอบเขต และแพ็กเกจออฟไลน์ในรุ่นนี้เป็นข้อมูลสาธิตเพื่อทดสอบการตัดสินใจ ไม่ใช่แผนที่เดินเรือ การเตือนสด หรือข้อมูลกฎหมาย ห้ามใช้แทนอุปกรณ์นิรภัยและประกาศทางการ</p></section><section className="info-card"><h2>การลบข้อมูล</h2><p>การล้างข้อมูลเว็บไซต์หรือลบเบราว์เซอร์อาจลบข้อมูลทั้งหมด ควรดาวน์โหลดไฟล์สำรองก่อนทำรายการดังกล่าว</p></section></div></section>
+
+  return <section><ScreenHeader title="เพิ่มเติม" /><div className="content-wrap narrow-content more-menu"><button type="button" className="account-card account-button" onClick={() => setPage('profile')}><div className="avatar"><UserRound aria-hidden="true" /></div><span><strong>ผู้ใช้โหมดตัวอย่าง</strong><small>ดูข้อมูลโปรไฟล์</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button><div><p className="section-label">ทั่วไป</p><div className="settings-list"><button type="button" onClick={() => setPage('settings')}><Settings aria-hidden="true" /><span>การตั้งค่า<small>ธีม หน่วย และการแจ้งเตือน</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button><button type="button" onClick={onInbox}><Bell aria-hidden="true" /><span>กล่องแจ้งเตือน<small>ข้อความและสถานะข้อมูล</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button></div></div><div><p className="section-label">เครื่องมือและข้อมูล</p><div className="settings-list"><button type="button" onClick={() => setPage('fuel')}><Fuel aria-hidden="true" /><span>คำนวณน้ำมัน<small>ประมาณเชื้อเพลิงและค่าใช้จ่าย</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button><button type="button" onClick={() => setPage('offline')}><Database aria-hidden="true" /><span>ข้อมูลออฟไลน์<small>{packages.length ? `${packages.length} พื้นที่ที่ดาวน์โหลด` : 'ยังไม่มีพื้นที่ที่ดาวน์โหลด'}</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button><button type="button" onClick={() => setPage('backup')}><Download aria-hidden="true" /><span>สำรองข้อมูล<small>{spots.length} จุด • {catches.length} บันทึกจับ</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button></div></div><div><p className="section-label">ช่วยเหลือและข้อมูลแอป</p><div className="settings-list"><button type="button" onClick={() => setPage('guide')}><BookOpen aria-hidden="true" /><span>คู่มือใช้งาน<small>เริ่มต้นใช้งานทีละขั้น</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button><button type="button" onClick={() => setPage('privacy')}><ShieldCheck aria-hidden="true" /><span>ข้อมูลและความเป็นส่วนตัว<small>การจัดเก็บ แหล่งข้อมูล และข้อจำกัด</small></span><ChevronLeft className="chevron-right" aria-hidden="true" /></button></div></div><p className="app-version">SIRINAPHA • Frontend Demo 0.1</p></div></section>
 }
 
 function Inbox({ notifications, onBack, onDestination }: { notifications: NotificationItem[]; onBack: () => void; onDestination: (item: NotificationItem) => void }) {

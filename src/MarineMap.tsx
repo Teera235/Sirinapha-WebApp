@@ -6,9 +6,18 @@ import type { Coordinate, LayerId } from './types'
 
 const land = {
   type: 'FeatureCollection', features: [
-    { type: 'Feature', properties: { name: 'ประเทศไทย' }, geometry: { type: 'Polygon', coordinates: [[[97, 6], [99.2, 6], [99.8, 8.5], [100, 10.5], [99.4, 12], [99.5, 15.5], [97, 15.5], [97, 6]]] } },
-    { type: 'Feature', properties: { name: 'อินโดจีน' }, geometry: { type: 'Polygon', coordinates: [[[103.1, 9], [104.8, 8], [105, 15.5], [102.7, 15.5], [103.1, 9]]] } },
+    { type: 'Feature', properties: { name: 'ประเทศไทย' }, geometry: { type: 'Polygon', coordinates: [[[97, 6], [99.2, 6], [99.8, 8.5], [100, 10.5], [99.4, 12], [99.9, 13.1], [100.8, 13.6], [102.2, 13.1], [102.8, 14.2], [102.7, 15.8], [97, 15.8], [97, 6]]] } },
+    { type: 'Feature', properties: { name: 'กัมพูชาและเวียดนาม' }, geometry: { type: 'Polygon', coordinates: [[[102.8, 10.2], [103.5, 9.2], [104.8, 8], [105, 15.8], [102.7, 15.8], [102.8, 10.2]]] } },
     { type: 'Feature', properties: { name: 'คาบสมุทรมลายู' }, geometry: { type: 'Polygon', coordinates: [[[99.2, 6], [101, 6], [101.2, 8.4], [100, 10.5], [99.2, 6]]] } },
+    { type: 'Feature', properties: { name: 'เกาะสมุย' }, geometry: { type: 'Polygon', coordinates: [[[99.92, 9.42], [100.1, 9.46], [100.12, 9.62], [99.98, 9.66], [99.92, 9.42]]] } },
+    { type: 'Feature', properties: { name: 'เกาะช้าง' }, geometry: { type: 'Polygon', coordinates: [[[102.25, 11.78], [102.4, 11.82], [102.42, 12.05], [102.28, 12.12], [102.25, 11.78]]] } },
+  ],
+} as GeoJSON.FeatureCollection<GeoJSON.Polygon>
+
+const shallows = {
+  type: 'FeatureCollection', features: [
+    { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[99.45, 12], [99.95, 12.85], [100.85, 13.25], [102.1, 12.8], [102.45, 11.7], [101.85, 11.25], [100.4, 11.4], [99.45, 12]]] } },
+    { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[99.7, 8.2], [100.2, 8.35], [100.45, 10.2], [99.95, 10.65], [99.7, 8.2]]] } },
   ],
 } as GeoJSON.FeatureCollection<GeoJSON.Polygon>
 
@@ -25,11 +34,12 @@ const emptyLines: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: 'Featu
 const style: StyleSpecification = {
   version: 8,
   sources: {
-    land: { type: 'geojson', data: land }, grid: { type: 'geojson', data: grid }, zones: { type: 'geojson', data: zoneFeatures },
+    land: { type: 'geojson', data: land }, shallows: { type: 'geojson', data: shallows }, grid: { type: 'geojson', data: grid }, zones: { type: 'geojson', data: zoneFeatures },
     overlay: { type: 'geojson', data: emptyPoints }, directions: { type: 'geojson', data: emptyLines },
   },
   layers: [
-    { id: 'sea', type: 'background', paint: { 'background-color': '#c8eaf4' } },
+    { id: 'sea', type: 'background', paint: { 'background-color': '#bfe4f0' } },
+    { id: 'shallows', type: 'fill', source: 'shallows', paint: { 'fill-color': '#d8f0f5', 'fill-opacity': .9 } },
     { id: 'overlay', type: 'circle', source: 'overlay', paint: { 'circle-radius': 28, 'circle-blur': .7, 'circle-opacity': .7, 'circle-color': ['get', 'color'] } },
     { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#e8e4d2', 'fill-outline-color': '#8099a2' } },
     { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': '#6c9fac', 'line-opacity': .25, 'line-width': 1 } },

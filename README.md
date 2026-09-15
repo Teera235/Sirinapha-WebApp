@@ -27,6 +27,10 @@ npm run preview
 - IndexedDB saved spots, separate catch events, coordinate snapshots, CSV/clipboard fallback and local outbox contract.
 - Verified local offline-package records plus app-shell service worker caching.
 - Fuel calculator, units/preferences, shared notification inbox and honest demo/auth states.
+- Organized More hub with separate profile, settings, offline data, backup, guide and privacy screens.
+- Locally bundled Noto Sans Thai variable font with refreshed light/dark coastal design tokens.
+
+See [`docs/HANDOFF.md`](docs/HANDOFF.md) for the latest implementation notes, boundaries and recommended next work.
 
 ## Important limits
 - All marine, astronomy, tide and zone content is deterministic sample data.

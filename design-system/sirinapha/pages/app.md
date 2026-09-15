@@ -8,12 +8,12 @@ This file overrides `../MASTER.md` for the authenticated application and login.
 - Mobile-first at 360×800; desktop uses a 320–380px side panel next to the map.
 
 ## Tokens
-- Brand: `#349FD6`; brand strong: `#087DB8`; cyan: `#27C4DC`.
-- Ink: `#102A43`; muted ink: `#52677A`; background: `#F4F8FA`; surface: `#FFFFFF`.
-- Border: `#C9D8E2`; danger: `#B42318`; warning: `#B54708`; success: `#087A55`.
+- Brand: `#1399B5`; brand strong: `#0B7897`; deep navy: `#0D3E53`; teal: `#00897F`.
+- Ink: `#102735`; muted ink: `#526A78`; background: `#F4F7F8`; surface: `#FFFFFF`.
+- Border: `#D7E2E6`; danger: `#B42318`; warning: `#B54708`; success: `#00897F`.
 - Map sea: `#C7E9F4`; map land: `#E8E4D2`.
-- Font: bundled/system Thai stack: `Sarabun`, `Noto Sans Thai`, `Thonburi`, system-ui. No remote font dependency.
-- Spacing: 4/8/12/16/24/32px. Card radius 8px; sheet/dialog radius 16px.
+- Font: locally bundled variable `Noto Sans Thai` (100–900), with Thai system fallbacks. No remote font dependency.
+- Spacing: 4/8/12/16/24/32px. Card radius 18px; controls 12px; sheet/dialog radius 22px.
 - Touch target: minimum 44px. Body text: 16px; metadata: minimum 14px.
 
 ## Components
